@@ -18,6 +18,7 @@ interface StudioRailProps {
   aspectRatio: AspectRatioMode;
   gutterSize: GutterMode;
   canUndo: boolean;
+  cloudSharingEnabled: boolean;
   activeShareId: string | null;
   hasUnsavedShareChanges: boolean;
   isSharingBusy: boolean;
@@ -54,6 +55,7 @@ export const StudioRail: React.FC<StudioRailProps> = ({
   aspectRatio,
   gutterSize,
   canUndo,
+  cloudSharingEnabled,
   activeShareId,
   hasUnsavedShareChanges,
   isSharingBusy,
@@ -155,7 +157,7 @@ export const StudioRail: React.FC<StudioRailProps> = ({
                     </div>
                     <div className="text-[11px] text-zinc-500 truncate tabular-nums">
                       {ws.posts.length} {ws.posts.length === 1 ? 'post' : 'posts'}
-                      {ws.activeShareId ? ' · Shared' : ''}
+                      {cloudSharingEnabled && ws.activeShareId ? ' · Shared' : ''}
                     </div>
                   </div>
                 </button>
@@ -264,19 +266,21 @@ export const StudioRail: React.FC<StudioRailProps> = ({
           <h2 className="font-display text-sm font-semibold text-zinc-950">
             Share & Handoff
           </h2>
-          {activeShareId && (
+          {cloudSharingEnabled && activeShareId && (
             <span className="text-[11px] text-zinc-500 truncate">
               {hasUnsavedShareChanges ? 'Unsynced edits' : 'Synced'}
             </span>
           )}
         </div>
         <p className="text-xs text-zinc-500 leading-relaxed">
-          {activeShareId
+          {!cloudSharingEnabled
+            ? 'Export a project file so another person can continue editing on their computer.'
+            : activeShareId
             ? 'This profile is linked to a share URL so teammates can open and continue editing from another computer.'
             : 'Generate a shareable link or export a project file so another person can continue editing on their computer.'}
         </p>
 
-        {activeShareId ? (
+        {cloudSharingEnabled && activeShareId ? (
           <div className="space-y-2">
             {hasUnsavedShareChanges && (
               <button
@@ -321,7 +325,7 @@ export const StudioRail: React.FC<StudioRailProps> = ({
             className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-zinc-900 bg-zinc-100 hover:bg-zinc-200/80 rounded-lg transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Share Grid or Export File</span>
+            <span>{cloudSharingEnabled ? 'Share Grid or Export File' : 'Export or Import File'}</span>
           </button>
         )}
       </div>

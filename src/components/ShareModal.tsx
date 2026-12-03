@@ -13,6 +13,7 @@ import {
 interface ShareModalProps {
   isOpen: boolean;
   postCount: number;
+  cloudSharingEnabled: boolean;
   activeShareId: string | null;
   hasUnsavedShareChanges: boolean;
   isBusy: boolean;
@@ -27,6 +28,7 @@ interface ShareModalProps {
 export const ShareModal: React.FC<ShareModalProps> = ({
   isOpen,
   postCount,
+  cloudSharingEnabled,
   activeShareId,
   hasUnsavedShareChanges,
   isBusy,
@@ -134,7 +136,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           )}
 
           {/* Method 1: Shareable Link */}
-          <div className="space-y-3">
+          {cloudSharingEnabled ? <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Link2 className="w-4 h-4 text-[#0095F6]" />
@@ -215,7 +217,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 <span>{isBusy ? 'Creating Share Link...' : 'Create & Copy Share Link'}</span>
               </button>
             )}
-          </div>
+          </div> : (
+            <p className="text-xs text-zinc-500">
+              Cloud sharing is unavailable on this site. Use a project file to transfer your grid.
+            </p>
+          )}
 
           {/* Method 2: Portable Project File */}
           <div className="pt-5 border-t border-zinc-100 space-y-3">
