@@ -1,0 +1,6 @@
+{
+  "name": "Gridcraft",
+  "description": "Interactive Instagram feed simulator for designers with drag-and-drop image upload, live 3-column grid reordering, and local browser persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
