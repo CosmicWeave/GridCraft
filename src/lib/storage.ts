@@ -11,6 +11,7 @@ import {
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
 } from './sampleFeed';
+import { resolveSampleUrl } from './sampleAssets';
 
 const DB_NAME = 'gridcraft_studio_db';
 const DB_VERSION = 1;
@@ -127,7 +128,7 @@ function hydratePosts(
       if (meta.isSample && meta.sampleUrl) {
         return {
           id: meta.id,
-          imageUrl: meta.sampleUrl,
+          imageUrl: resolveSampleUrl(meta.sampleUrl),
           isSample: true,
           focalPoint: meta.focalPoint ?? 'center',
           caption: meta.caption ?? '',

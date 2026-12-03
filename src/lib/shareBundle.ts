@@ -1,4 +1,7 @@
 import { FeedPost, FocalPoint, ProfileData, StudioSettings } from '../types';
+import { canonicalSamplePath, resolveSampleUrl } from './sampleAssets';
+
+export const cloudSharingEnabled = import.meta.env.VITE_CLOUD_SHARING_ENABLED !== 'false';
 
 export interface SerializedPost {
   id: string;
@@ -146,8 +149,9 @@ export async function serializeStudioBundle(
   const serializedPosts: SerializedPost[] = [];
   for (const post of posts) {
     let imageDataUrl: string;
-    if (post.isSample && SAFE_SAMPLE_PATH_RE.test(post.imageUrl)) {
-      imageDataUrl = post.imageUrl;
+    const samplePath = post.isSample ? canonicalSamplePath(post.imageUrl) : null;
+    if (samplePath) {
+      imageDataUrl = samplePath;
     } else if (post.blob) {
       imageDataUrl = await optimizeBlobToDataUrl(post.blob);
     } else {
@@ -227,7 +231,7 @@ export function deserializeStudioBundle(bundle: SharedGridPayload): {
     if (item.isSample && SAFE_SAMPLE_PATH_RE.test(item.imageDataUrl)) {
       return {
         id: String(item.id || `sample-${index}`),
-        imageUrl: item.imageDataUrl,
+        imageUrl: resolveSampleUrl(item.imageDataUrl),
         isSample: true,
         focalPoint: focal,
         caption: String(item.caption || ''),
@@ -255,6 +259,7 @@ export function deserializeStudioBundle(bundle: SharedGridPayload): {
 export async function publishSharedGrid(
   payload: SharedGridPayload
 ): Promise<{ id: string; updatedAt: number }> {
+  if (!cloudSharingEnabled) throw new Error('Cloud sharing is unavailable on this site.');
   const res = await fetch('/api/grids', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -271,6 +276,7 @@ export async function updateSharedGrid(
   gridId: string,
   payload: SharedGridPayload
 ): Promise<{ id: string; updatedAt: number }> {
+  if (!cloudSharingEnabled) throw new Error('Cloud sharing is unavailable on this site.');
   const res = await fetch(`/api/grids/${encodeURIComponent(gridId)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -284,6 +290,7 @@ export async function updateSharedGrid(
 }
 
 export async function fetchSharedGrid(gridId: string): Promise<SharedGridPayload> {
+  if (!cloudSharingEnabled) throw new Error('Cloud sharing is unavailable on this site.');
   const res = await fetch(`/api/grids/${encodeURIComponent(gridId)}`);
   const data = (await res.json()) as SharedGridPayload & { error?: string };
   if (!res.ok) {

@@ -17,6 +17,7 @@ import {
   DEFAULT_SETTINGS,
 } from './lib/sampleFeed';
 import {
+  cloudSharingEnabled,
   deserializeStudioBundle,
   downloadGridcraftFile,
   fetchSharedGrid,
@@ -46,6 +47,7 @@ function isImageFile(file: File): boolean {
 const VALID_GRID_ID_RE = /^[A-Za-z0-9_-]{6,32}$/;
 
 function syncUrlWithShareId(shareId: string | null): void {
+  if (!cloudSharingEnabled) return;
   try {
     const nextUrl = new URL(window.location.href);
     if (shareId) {
@@ -142,7 +144,9 @@ export default function App() {
       const params = new URLSearchParams(window.location.search);
       const sharedId = params.get('grid');
 
-      if (sharedId && VALID_GRID_ID_RE.test(sharedId)) {
+      if (sharedId && !cloudSharingEnabled) {
+        showToast('Cloud sharing is unavailable on this site — showing your saved profiles');
+      } else if (sharedId && VALID_GRID_ID_RE.test(sharedId)) {
         try {
           const payload = await fetchSharedGrid(sharedId);
           if (cancelled) return;
@@ -1004,6 +1008,7 @@ export default function App() {
             aspectRatio={activeWorkspace.settings.aspectRatio}
             gutterSize={activeWorkspace.settings.gutterSize}
             canUndo={activeUndoStack.length > 0}
+            cloudSharingEnabled={cloudSharingEnabled}
             activeShareId={activeWorkspace.activeShareId}
             hasUnsavedShareChanges={activeWorkspace.hasUnsavedShareChanges}
             isSharingBusy={isSharingBusy}
@@ -1045,6 +1050,7 @@ export default function App() {
       <ShareModal
         isOpen={isShareModalOpen}
         postCount={activeWorkspace.posts.length}
+        cloudSharingEnabled={cloudSharingEnabled}
         activeShareId={activeWorkspace.activeShareId}
         hasUnsavedShareChanges={activeWorkspace.hasUnsavedShareChanges}
         isBusy={isSharingBusy}

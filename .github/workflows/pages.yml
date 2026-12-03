@@ -26,9 +26,12 @@ jobs:
       - uses: actions/configure-pages@v5
         id: pages
       - run: npm ci
+      - run: npm run lint
+      - run: npm run test:pages
       - run: npm run build -- --base "${PAGES_BASE_PATH}/"
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_CLOUD_SHARING_ENABLED: 'false'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

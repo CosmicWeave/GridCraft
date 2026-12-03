@@ -1,4 +1,5 @@
 import { FeedPost, ProfileData, ProfileWorkspace, StudioSettings } from '../types';
+import { resolveSampleUrl } from './sampleAssets';
 
 export const DEFAULT_PROFILE: ProfileData = {
   handle: 'atelier.nord',
@@ -22,7 +23,7 @@ export function createSamplePosts(): FeedPost[] {
   return [
     {
       id: `sample-ceramic-vessel-${now}`,
-      imageUrl: '/src/assets/images/feed_ceramic_vessel_1796212039609.jpg',
+      imageUrl: resolveSampleUrl('/src/assets/images/feed_ceramic_vessel_1796212039609.jpg'),
       isSample: true,
       focalPoint: 'center',
       caption: 'Alabaster vessel study on raw travertine, morning window light.',
@@ -31,7 +32,7 @@ export function createSamplePosts(): FeedPost[] {
     },
     {
       id: `sample-arch-staircase-${now}`,
-      imageUrl: '/src/assets/images/feed_arch_staircase_1796212038981.jpg',
+      imageUrl: resolveSampleUrl('/src/assets/images/feed_arch_staircase_1796212038981.jpg'),
       isSample: true,
       focalPoint: 'center',
       caption: 'Cast concrete spiral stair geometry at golden hour.',
@@ -40,7 +41,7 @@ export function createSamplePosts(): FeedPost[] {
     },
     {
       id: `sample-linen-editorial-${now}`,
-      imageUrl: '/src/assets/images/feed_linen_editorial_1796212039003.jpg',
+      imageUrl: resolveSampleUrl('/src/assets/images/feed_linen_editorial_1796212039003.jpg'),
       isSample: true,
       focalPoint: 'center',
       caption: 'Material tactility: unbleached linen, brass frames, oak table.',
@@ -49,7 +50,7 @@ export function createSamplePosts(): FeedPost[] {
     },
     {
       id: `sample-espresso-glass-${now}`,
-      imageUrl: '/src/assets/images/feed_espresso_glass_1796212041637.jpg',
+      imageUrl: resolveSampleUrl('/src/assets/images/feed_espresso_glass_1796212041637.jpg'),
       isSample: true,
       focalPoint: 'center',
       caption: 'Studio morning pause with brushed steel and 35mm film.',
@@ -58,7 +59,7 @@ export function createSamplePosts(): FeedPost[] {
     },
     {
       id: `sample-botanical-shadow-${now}`,
-      imageUrl: '/src/assets/images/feed_botanical_shadow_1796212041192.jpg',
+      imageUrl: resolveSampleUrl('/src/assets/images/feed_botanical_shadow_1796212041192.jpg'),
       isSample: true,
       focalPoint: 'center',
       caption: 'Olive branch silhouette in smoked glass against lime plaster.',
@@ -67,7 +68,7 @@ export function createSamplePosts(): FeedPost[] {
     },
     {
       id: `sample-studio-interior-${now}`,
-      imageUrl: '/src/assets/images/feed_studio_interior_1796212041225.jpg',
+      imageUrl: resolveSampleUrl('/src/assets/images/feed_studio_interior_1796212041225.jpg'),
       isSample: true,
       focalPoint: 'center',
       caption: 'Color swatches, plinths, and daylight in the studio.',
