@@ -113,7 +113,9 @@ export async function loadStudioState(): Promise<LoadedStudioState> {
           if (meta.isSample && meta.sampleUrl) {
             return {
               id: meta.id,
-              imageUrl: meta.sampleUrl,
+              imageUrl: meta.sampleUrl.startsWith('/src/assets/')
+                ? `${import.meta.env.BASE_URL}${meta.sampleUrl.slice(1)}`
+                : meta.sampleUrl,
               isSample: true,
               focalPoint: meta.focalPoint ?? 'center',
               caption: meta.caption ?? '',
