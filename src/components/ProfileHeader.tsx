@@ -1,32 +1,80 @@
-import React, { useRef, useState } from 'react';
-import { Camera, Check, Grid3X3, LayoutGrid, Pencil, X } from 'lucide-react';
-import { GridTabMode, ProfileData } from '../types';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  Check,
+  ChevronDown,
+  Grid3X3,
+  LayoutGrid,
+  Plus,
+  Share2,
+  X,
+} from 'lucide-react';
+import { GridTabMode, ProfileData, ProfileWorkspace } from '../types';
 
 interface ProfileHeaderProps {
   profile: ProfileData;
   postCount: number;
   activeTab: GridTabMode;
+  workspaces: ProfileWorkspace[];
+  activeWorkspaceId: string;
   onTabChange: (tab: GridTabMode) => void;
   onUpdateProfile: (updates: Partial<ProfileData>) => void;
   onUpdateAvatar: (file: File) => void;
   onRemoveAvatar: () => void;
+  onOpenShare: () => void;
+  onSwitchWorkspace: (workspaceId: string) => void;
+  onRequestCreateWorkspace: () => void;
 }
 
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   profile,
   postCount,
   activeTab,
+  workspaces,
+  activeWorkspaceId,
   onTabChange,
   onUpdateProfile,
   onUpdateAvatar,
   onRemoveAvatar,
+  onOpenShare,
+  onSwitchWorkspace,
+  onRequestCreateWorkspace,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   const [avatarDragOver, setAvatarDragOver] = useState(false);
   const [draft, setDraft] = useState<ProfileData>(profile);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const switcherRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setIsEditing(false);
+    setIsSwitcherOpen(false);
+    setDraft(profile);
+  }, [activeWorkspaceId, profile]);
+
+  useEffect(() => {
+    if (!isSwitcherOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setIsSwitcherOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsSwitcherOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [isSwitcherOpen]);
 
   const startEditing = () => {
+    setIsSwitcherOpen(false);
     setDraft(profile);
     setIsEditing(true);
   };
@@ -58,38 +106,127 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     }
   };
 
-  const initials = (profile.displayName || profile.handle || 'GC')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('');
+  const getInitials = (p: ProfileData) =>
+    (p.displayName || p.handle || 'GC')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() ?? '')
+      .join('');
+
+  const initials = getInitials(profile);
 
   return (
     <div className="bg-white">
       {/* Top Profile Bar */}
-      <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-zinc-100">
-        <button
-          type="button"
-          onClick={startEditing}
-          className="group flex items-center gap-1.5 text-left min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0095F6] rounded-md px-1 -ml-1"
-          title="Click to edit profile details"
-        >
-          <span className="font-display text-[17px] font-bold tracking-tight text-zinc-950 truncate max-w-[240px]">
-            {profile.handle}
-          </span>
-          <Pencil className="w-3.5 h-3.5 text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </button>
+      <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-zinc-100">
+        <div ref={switcherRef} className="relative min-w-0">
+          <button
+            type="button"
+            onClick={() => setIsSwitcherOpen((open) => !open)}
+            aria-expanded={isSwitcherOpen}
+            aria-haspopup="menu"
+            className="group flex items-center gap-1.5 text-left min-h-[36px] min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0095F6] rounded-md px-1.5 -ml-1.5 hover:bg-zinc-50 transition-colors cursor-pointer"
+            title="Switch profile"
+          >
+            <span className="font-display text-[17px] font-bold tracking-tight text-zinc-950 truncate max-w-[200px]">
+              {profile.handle}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-zinc-600 shrink-0 transition-transform duration-150 ${
+                isSwitcherOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
 
-        <div className="flex items-center gap-2">
-          {!isEditing ? (
-            <button
-              type="button"
-              onClick={startEditing}
-              className="px-3.5 py-1.5 text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          {isSwitcherOpen && (
+            <div
+              role="menu"
+              className="absolute left-0 top-full mt-1.5 w-64 bg-white border border-zinc-200 rounded-xl shadow-lg z-30 py-1.5"
             >
-              Edit Profile
-            </button>
+              <div className="px-3 py-1.5 text-[11px] font-medium text-zinc-400">
+                Profiles ({workspaces.length})
+              </div>
+              <div className="max-h-60 overflow-y-auto">
+                {workspaces.map((ws) => {
+                  const isActive = ws.id === activeWorkspaceId;
+                  return (
+                    <button
+                      key={ws.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        onSwitchWorkspace(ws.id);
+                        setIsSwitcherOpen(false);
+                      }}
+                      className={`w-full px-3 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                        isActive ? 'bg-zinc-50' : 'hover:bg-zinc-50'
+                      }`}
+                    >
+                      <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden flex items-center justify-center shrink-0">
+                        {ws.profile.avatarUrl ? (
+                          <img
+                            src={ws.profile.avatarUrl}
+                            alt={ws.profile.handle}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-[11px] font-semibold text-zinc-600">
+                            {getInitials(ws.profile) || 'GC'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-semibold text-zinc-950 truncate">
+                          {ws.profile.handle}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate tabular-nums">
+                          {ws.posts.length} {ws.posts.length === 1 ? 'post' : 'posts'}
+                        </div>
+                      </div>
+                      {isActive && <Check className="w-4 h-4 text-[#0095F6] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-1 pt-1 border-t border-zinc-100 px-1.5">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsSwitcherOpen(false);
+                    onRequestCreateWorkspace();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2 text-xs font-medium text-[#0095F6] hover:bg-[#0095F6]/5 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add New Profile</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {!isEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={startEditing}
+                className="px-3.5 py-1.5 text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Edit Profile
+              </button>
+              <button
+                type="button"
+                onClick={onOpenShare}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-zinc-800 bg-zinc-100 hover:bg-zinc-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share</span>
+              </button>
+            </>
           ) : (
             <div className="flex items-center gap-1.5">
               <button

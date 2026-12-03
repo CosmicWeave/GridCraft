@@ -34,6 +34,16 @@ export interface StudioSettings {
   gutterSize: GutterMode;
 }
 
+export interface ProfileWorkspace {
+  id: string;
+  profile: ProfileData;
+  posts: FeedPost[];
+  settings: StudioSettings;
+  activeShareId: string | null;
+  hasUnsavedShareChanges: boolean;
+  updatedAt: number;
+}
+
 export interface ToastMessage {
   id: string;
   text: string;

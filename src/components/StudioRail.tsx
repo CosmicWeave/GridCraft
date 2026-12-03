@@ -1,12 +1,28 @@
 import React, { useState } from 'react';
-import { ImagePlus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
-import { AspectRatioMode, GutterMode } from '../types';
+import {
+  Check,
+  Copy,
+  CopyPlus,
+  ImagePlus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Share2,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
+import { AspectRatioMode, GutterMode, ProfileData, ProfileWorkspace } from '../types';
 
 interface StudioRailProps {
   postCount: number;
   aspectRatio: AspectRatioMode;
   gutterSize: GutterMode;
   canUndo: boolean;
+  activeShareId: string | null;
+  hasUnsavedShareChanges: boolean;
+  isSharingBusy: boolean;
+  workspaces: ProfileWorkspace[];
+  activeWorkspaceId: string;
   onAspectRatioChange: (ratio: AspectRatioMode) => void;
   onGutterSizeChange: (gutter: GutterMode) => void;
   onOpenFilePicker: () => void;
@@ -14,6 +30,23 @@ interface StudioRailProps {
   onUndo: () => void;
   onClearGrid: () => void;
   onLoadSamples: () => void;
+  onOpenShareModal: () => void;
+  onQuickUpdateShareLink: () => Promise<boolean>;
+  onSwitchWorkspace: (workspaceId: string) => void;
+  onRequestCreateWorkspace: () => void;
+  onDuplicateWorkspace: (workspaceId: string) => void;
+  onDeleteWorkspace: (workspaceId: string) => void;
+}
+
+function getInitials(p: ProfileData): string {
+  return (
+    (p.displayName || p.handle || 'GC')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() ?? '')
+      .join('') || 'GC'
+  );
 }
 
 export const StudioRail: React.FC<StudioRailProps> = ({
@@ -21,6 +54,11 @@ export const StudioRail: React.FC<StudioRailProps> = ({
   aspectRatio,
   gutterSize,
   canUndo,
+  activeShareId,
+  hasUnsavedShareChanges,
+  isSharingBusy,
+  workspaces,
+  activeWorkspaceId,
   onAspectRatioChange,
   onGutterSizeChange,
   onOpenFilePicker,
@@ -28,12 +66,150 @@ export const StudioRail: React.FC<StudioRailProps> = ({
   onUndo,
   onClearGrid,
   onLoadSamples,
+  onOpenShareModal,
+  onQuickUpdateShareLink,
+  onSwitchWorkspace,
+  onRequestCreateWorkspace,
+  onDuplicateWorkspace,
+  onDeleteWorkspace,
 }) => {
   const [dropActive, setDropActive] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [copiedQuickLink, setCopiedQuickLink] = useState(false);
+
+  const handleQuickCopy = async () => {
+    if (!activeShareId) return;
+    const url = `${window.location.origin}/?grid=${encodeURIComponent(activeShareId)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedQuickLink(true);
+      window.setTimeout(() => setCopiedQuickLink(false), 1800);
+    } catch {
+      onOpenShareModal();
+    }
+  };
 
   return (
     <aside id="studio-controls" className="w-full lg:w-[340px] shrink-0 space-y-5">
+      {/* Multi-Profile Switcher Card */}
+      <div className="bg-white border border-zinc-200 rounded-2xl p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="font-display text-sm font-semibold text-zinc-950">
+              Profiles
+            </h2>
+            <span className="text-xs text-zinc-400 tabular-nums">
+              {workspaces.length}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onRequestCreateWorkspace}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#0095F6] hover:bg-[#0095F6]/10 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Profile</span>
+          </button>
+        </div>
+
+        <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-0.5">
+          {workspaces.map((ws) => {
+            const isActive = ws.id === activeWorkspaceId;
+            const isPendingDelete = confirmDeleteId === ws.id;
+
+            return (
+              <div
+                key={ws.id}
+                className={`group flex items-center gap-2.5 p-2 rounded-xl border transition-colors ${
+                  isActive
+                    ? 'border-zinc-950/20 bg-zinc-50'
+                    : 'border-transparent hover:bg-zinc-50'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteId(null);
+                    onSwitchWorkspace(ws.id);
+                  }}
+                  className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
+                >
+                  <div className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 overflow-hidden flex items-center justify-center shrink-0">
+                    {ws.profile.avatarUrl ? (
+                      <img
+                        src={ws.profile.avatarUrl}
+                        alt={ws.profile.handle}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[11px] font-semibold text-zinc-600">
+                        {getInitials(ws.profile)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-zinc-950 truncate">
+                      {ws.profile.handle}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 truncate tabular-nums">
+                      {ws.posts.length} {ws.posts.length === 1 ? 'post' : 'posts'}
+                      {ws.activeShareId ? ' · Shared' : ''}
+                    </div>
+                  </div>
+                </button>
+
+                {isPendingDelete ? (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDeleteId(null);
+                        onDeleteWorkspace(ws.id);
+                      }}
+                      className="px-2 py-1 text-[11px] font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="px-2 py-1 text-[11px] font-medium text-zinc-600 bg-zinc-200/70 hover:bg-zinc-200 rounded-md cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={() => onDuplicateWorkspace(ws.id)}
+                      title={`Duplicate ${ws.profile.handle}`}
+                      aria-label={`Duplicate ${ws.profile.handle}`}
+                      className="w-7 h-7 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-200/70 flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <CopyPlus className="w-3.5 h-3.5" />
+                    </button>
+                    {workspaces.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(ws.id)}
+                        title={`Delete ${ws.profile.handle}`}
+                        aria-label={`Delete ${ws.profile.handle}`}
+                        className="w-7 h-7 rounded-md text-zinc-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Dropzone Card */}
       <div className="bg-white border border-zinc-200 rounded-2xl p-5">
         <h2 className="font-display text-sm font-semibold text-zinc-950">
@@ -64,7 +240,7 @@ export const StudioRail: React.FC<StudioRailProps> = ({
               onDropFiles(e.dataTransfer.files);
             }
           }}
-          className={`mt-4 w-full py-7 px-4 rounded-xl border border-dashed transition-colors flex flex-col items-center justify-center text-center cursor-pointer ${
+          className={`mt-4 w-full py-6 px-4 rounded-xl border border-dashed transition-colors flex flex-col items-center justify-center text-center cursor-pointer ${
             dropActive
               ? 'border-[#0095F6] bg-[#0095F6]/5'
               : 'border-zinc-300 bg-zinc-50/70 hover:border-[#0095F6] hover:bg-[#0095F6]/[0.03]'
@@ -80,6 +256,74 @@ export const StudioRail: React.FC<StudioRailProps> = ({
             JPG, PNG, WebP · Auto-saved locally
           </span>
         </button>
+      </div>
+
+      {/* Share & Handoff Card */}
+      <div className="bg-white border border-zinc-200 rounded-2xl p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-zinc-950">
+            Share & Handoff
+          </h2>
+          {activeShareId && (
+            <span className="text-[11px] text-zinc-500 truncate">
+              {hasUnsavedShareChanges ? 'Unsynced edits' : 'Synced'}
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-zinc-500 leading-relaxed">
+          {activeShareId
+            ? 'This profile is linked to a share URL so teammates can open and continue editing from another computer.'
+            : 'Generate a shareable link or export a project file so another person can continue editing on their computer.'}
+        </p>
+
+        {activeShareId ? (
+          <div className="space-y-2">
+            {hasUnsavedShareChanges && (
+              <button
+                type="button"
+                disabled={isSharingBusy}
+                onClick={() => void onQuickUpdateShareLink()}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-white bg-[#0095F6] hover:bg-[#0081D6] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSharingBusy ? 'animate-spin' : ''}`} />
+                <span>Save Changes to Shared Link</span>
+              </button>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void handleQuickCopy()}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium border border-zinc-200 rounded-lg text-zinc-800 hover:bg-zinc-50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {copiedQuickLink ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedQuickLink ? 'Copied' : 'Copy Link'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenShareModal}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium border border-zinc-200 rounded-lg text-zinc-800 hover:bg-zinc-50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share / Export</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenShareModal}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-zinc-900 bg-zinc-100 hover:bg-zinc-200/80 rounded-lg transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Share Grid or Export File</span>
+          </button>
+        )}
       </div>
 
       {/* Grid Format Controls */}
@@ -229,7 +473,7 @@ export const StudioRail: React.FC<StudioRailProps> = ({
           Designer Shortcuts
         </div>
         <p>
-          Drag image files anywhere onto the browser window to prepend them to your feed, or drop directly onto a specific tile to insert at that slot.
+          Drag image files (or a <code className="px-1 py-0.5 bg-zinc-100 rounded text-zinc-700">.gridcraft.json</code> bundle) anywhere onto the browser window to load them, or drop images onto a tile to insert at that slot.
         </p>
         <p>
           Drag any tile inside the 3-column grid to test visual rhythm, click a tile to adjust crop focus, or press <kbd className="px-1.5 py-0.5 bg-zinc-100 border border-zinc-200 rounded text-[11px] text-zinc-700">Ctrl/⌘ Z</kbd> to undo.
